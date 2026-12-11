@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16
+    container_name: northwind-postgres-ex5
+    env_file:
+      - .env
+    ports:
+      - "${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - northwind_ex5_data:/var/lib/postgresql/data
+      - ./sql/01_create_tblnorthwind.sql:/docker-entrypoint-initdb.d/01_create_tblnorthwind.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: northwind-ingestion-ex5
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_INTERNAL_PORT: 5432
+    volumes:
+      - ../raw_data/northwind_utf8.csv:/data/northwind_utf8.csv:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  northwind_ex5_data:
+    name: northwind_ex5_data
